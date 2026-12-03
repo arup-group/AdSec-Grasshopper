@@ -95,15 +95,16 @@ namespace AdSecGH.Components {
       ClearRuntimeMessages();
       Params.Input.ForEach(input => input.ClearRuntimeMessages());
 
-      var localPlane = GetLocalPlane(DA, Plane.WorldYZ);
       if (_mode == FoldMode.Catalogue) {
+        var localPlane = GetLocalPlane(DA, Plane.WorldYZ);
         var profiles = SolveInstanceForCatalogueProfile(DA);
         var adSecProfile = AdSecProfiles.CreateProfile(profiles[0]);
         DA.SetData(0, new AdSecProfileGoo(adSecProfile, Plane.WorldYZ, localPlane));
       } else if (_mode == FoldMode.Other) {
-        localPlane = GetLocalPlane(DA, Plane.Unset);
         var profile = SolveInstanceForStandardProfile(DA);
         var adSecProfile = AdSecProfiles.CreateProfile(profile);
+        var defaultPlane = adSecProfile is Oasys.Profiles.IPerimeterProfile ? PerimeterProfilePlane : Plane.WorldYZ;
+        var localPlane = GetLocalPlane(DA, defaultPlane);
         DA.SetData(0, new AdSecProfileGoo(adSecProfile, PerimeterProfilePlane, localPlane));
       }
     }

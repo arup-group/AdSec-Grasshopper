@@ -3,6 +3,7 @@ using System.Linq;
 
 using AdSecGH;
 using AdSecGH.Components;
+using AdSecGH.Helpers;
 using AdSecGH.Parameters;
 using AdSecGH.Properties;
 
@@ -119,6 +120,52 @@ namespace AdSecGHTests.Components {
       dummyCreateProfile.Mode2Click();
 
       Assert.Equal(_otherMode, dummyCreateProfile.GetModeString());
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void PerimeterShouldStoreResolvedLocalPlane(bool useBrep, bool connectPlane) {
+      _component.SetSelected(0, 13);
+      var boundaryPlane = new Plane(new Point3d(12, 23, 34), new Vector3d(1, 2, 3));
+      var boundary = new Rectangle3d(boundaryPlane, 10, 20).ToNurbsCurve();
+      if (useBrep) {
+        ComponentTestHelper.SetInput(_component, Brep.CreatePlanarBreps(boundary, 0.001)[0]);
+      } else {
+        ComponentTestHelper.SetInput(_component, boundary);
+      }
+
+      var explicitPlane = new Plane(new Point3d(45, 56, 67), Vector3d.XAxis, Vector3d.ZAxis);
+      if (connectPlane) {
+        ComponentTestHelper.SetInput(_component, explicitPlane, _component.Params.Input.Count - 1);
+      }
+
+      ComponentTestHelper.ComputeData(_component);
+      var result = (AdSecProfileGoo)ComponentTestHelper.GetOutput(_component);
+      var expectedPlane = connectPlane ? explicitPlane : result.GlobalPlane;
+
+      Assert.True(result.GlobalPlane.IsValid);
+      Assert.NotEqual(Plane.WorldYZ, result.GlobalPlane);
+      Assert.True(result.LocalPlane.IsValid);
+      Assert.Equal(expectedPlane, result.LocalPlane);
+      Assert.True(expectedPlane.EpsilonEquals(result.Value.LocalPlane.ToGh(), 1e-10));
+      Assert.True(result.Boundingbox.IsValid);
+    }
+
+    [Fact]
+    public void StandardProfileWithoutPlaneShouldUseWorldYZ() {
+      _component.SetSelected(0, 15);
+      ComponentTestHelper.SetInput(_component, 11);
+      ComponentTestHelper.SetInput(_component, 22, 1);
+
+      ComponentTestHelper.ComputeData(_component);
+      var result = (AdSecProfileGoo)ComponentTestHelper.GetOutput(_component);
+
+      Assert.Equal(Plane.WorldYZ, result.LocalPlane);
+      Assert.Equal(Plane.WorldYZ, result.Value.LocalPlane.ToGh());
+      Assert.True(result.Boundingbox.IsValid);
     }
 
     [Theory]
