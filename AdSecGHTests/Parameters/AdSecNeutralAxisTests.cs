@@ -130,8 +130,10 @@ namespace AdSecGHTests.Parameters {
     [Fact]
     public void LineParam_WhenConnectedToNeutralAxis_ShouldCollectAxisLine() {
       var source = new Param_GenericObject();
+      source.CreateAttributes();
       source.PersistentData.Append(_neutralAxisGoo);
       var lineParam = new Param_Line();
+      lineParam.CreateAttributes();
       lineParam.AddSource(source);
       lineParam.CollectData();
       var collected = lineParam.VolatileData.AllData(true).Single() as GH_Line;
