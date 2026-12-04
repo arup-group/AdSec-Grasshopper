@@ -33,7 +33,7 @@ namespace AdSecGH.Parameters {
     internal Text3d _posMzz;
     internal Text3d _posN;
     private BoundingBox _bbox;
-    private Plane _plane;
+    private readonly Plane _previewPlane;
     private Line _previewNegXaxis;
     private Line _previewNegYaxis;
     private Line _previewNegZaxis;
@@ -41,19 +41,17 @@ namespace AdSecGH.Parameters {
     private Line _previewPosYaxis;
     private Line _previewPosZaxis;
 
-    public AdSecFailureSurfaceGoo(ILoadSurface loadSurface, Plane local, Mesh mesh) : base(mesh) {
-      if (mesh == null) {
-        m_value = MeshFromILoadSurface(loadSurface, local);
-      }
+    public AdSecFailureSurfaceGoo(ILoadSurface loadSurface, Plane local, Mesh mesh)
+      : this(new LoadSurfaceDesign {
+        LoadSurface = loadSurface,
+        Planes = new SectionPlanes { PreviewPlane = local.ToOasys() }
+      }, mesh) { }
 
-      FailureSurface = new LoadSurfaceDesign() { LoadSurface = loadSurface, LocalPlane = local.ToOasys() };
-      _plane = local;
-      UpdatePreview();
-    }
+    public AdSecFailureSurfaceGoo(LoadSurfaceDesign loadSurface) : this(loadSurface, null) { }
 
-    public AdSecFailureSurfaceGoo(LoadSurfaceDesign loadSurface) {
-      _plane = loadSurface.LocalPlane.ToGh();
-      m_value = MeshFromILoadSurface(loadSurface.LoadSurface, _plane);
+    private AdSecFailureSurfaceGoo(LoadSurfaceDesign loadSurface, Mesh mesh) {
+      _previewPlane = loadSurface.Planes.ResolvePreviewPlane();
+      m_value = mesh ?? MeshFromILoadSurface(loadSurface.LoadSurface, _previewPlane);
       FailureSurface = loadSurface;
       UpdatePreview();
     }
@@ -64,7 +62,7 @@ namespace AdSecGH.Parameters {
 
     public override bool CastTo<Q>(out Q target) {
       if (typeof(Q).IsAssignableFrom(typeof(AdSecFailureSurfaceGoo))) {
-        target = (Q)(object)new AdSecFailureSurfaceGoo(FailureSurface.LoadSurface, _plane, Value);
+        target = (Q)(object)new AdSecFailureSurfaceGoo(FailureSurface, Value);
         return true;
       }
 
@@ -143,9 +141,11 @@ namespace AdSecGH.Parameters {
 
       var mesh = Value.DuplicateMesh();
       xmorph.Morph(mesh);
-      var local = new Plane(_plane);
+      var local = new Plane(_previewPlane);
       xmorph.Morph(ref local);
-      return new AdSecFailureSurfaceGoo(FailureSurface.LoadSurface, local, mesh);
+      var planes = FailureSurface.Planes.Duplicate();
+      planes.PreviewPlane = local.ToOasys();
+      return new AdSecFailureSurfaceGoo(new LoadSurfaceDesign { LoadSurface = FailureSurface.LoadSurface, Planes = planes }, mesh);
     }
 
     public override string ToString() {
@@ -160,9 +160,11 @@ namespace AdSecGH.Parameters {
 
       var mesh = Value.DuplicateMesh();
       mesh.Transform(xform);
-      var local = new Plane(_plane);
+      var local = new Plane(_previewPlane);
       local.Transform(xform);
-      return new AdSecFailureSurfaceGoo(FailureSurface.LoadSurface, local, mesh);
+      var planes = FailureSurface.Planes.Duplicate();
+      planes.PreviewPlane = local.ToOasys();
+      return new AdSecFailureSurfaceGoo(new LoadSurfaceDesign { LoadSurface = FailureSurface.LoadSurface, Planes = planes }, mesh);
     }
 
     private Mesh MeshFromILoadSurface(ILoadSurface loadsurface, Plane local) {
@@ -179,13 +181,17 @@ namespace AdSecGH.Parameters {
       _bbox = outMesh.GetBoundingBox(false);
       _bbox.Transform(Rhino.Geometry.Transform.Scale(new Point3d(0, 0, 0), 1.05));
       outMesh.Transform(mapFromLocal);
+      if (!outMesh.IsValid) {
+        // Moving the mesh can collapse near-coincident vertices into degenerate faces.
+        outMesh.Faces.CullDegenerateFaces();
+      }
 
       return outMesh;
     }
 
     private void UpdatePreview() {
       // local axis
-      if (!_plane.IsValid) {
+      if (!_previewPlane.IsValid) {
         return;
       }
 
@@ -198,18 +204,18 @@ namespace AdSecGH.Parameters {
       double maxMzz = _bbox.PointAt(0.5, 1, 0.5).Y;
       double minMzz = _bbox.PointAt(0.5, 0, 0.5).Y;
 
-      _previewPosXaxis = new Line(_plane.Origin, _plane.ZAxis, maxN);
-      _previewPosYaxis = new Line(_plane.Origin, _plane.YAxis, maxMyy);
-      _previewPosZaxis = new Line(_plane.Origin, _plane.XAxis, maxMzz);
-      _previewNegXaxis = new Line(_plane.Origin, _plane.ZAxis, minN);
-      _previewNegYaxis = new Line(_plane.Origin, _plane.YAxis, minMyy);
-      _previewNegZaxis = new Line(_plane.Origin, _plane.XAxis, minMzz);
+      _previewPosXaxis = new Line(_previewPlane.Origin, _previewPlane.ZAxis, maxN);
+      _previewPosYaxis = new Line(_previewPlane.Origin, _previewPlane.YAxis, maxMyy);
+      _previewPosZaxis = new Line(_previewPlane.Origin, _previewPlane.XAxis, maxMzz);
+      _previewNegXaxis = new Line(_previewPlane.Origin, _previewPlane.ZAxis, minN);
+      _previewNegYaxis = new Line(_previewPlane.Origin, _previewPlane.YAxis, minMyy);
+      _previewNegZaxis = new Line(_previewPlane.Origin, _previewPlane.XAxis, minMzz);
 
       double size = Math.Max(
         Math.Max(Math.Max(Math.Max(Math.Max(Math.Abs(maxN), Math.Abs(minN)), Math.Abs(maxMyy)), Math.Abs(minMyy)),
           Math.Abs(maxMzz)), Math.Abs(minMzz));
       size /= 50;
-      var planePosN = new Plane(_plane) {
+      var planePosN = new Plane(_previewPlane) {
         Origin = _previewPosXaxis.PointAt(1.05),
       };
       _posN = new Text3d("Tension", planePosN, size) {
@@ -217,7 +223,7 @@ namespace AdSecGH.Parameters {
         VerticalAlignment = TextVerticalAlignment.Bottom,
       };
 
-      var planeNegN = new Plane(_plane) {
+      var planeNegN = new Plane(_previewPlane) {
         Origin = _previewNegXaxis.PointAt(1.05),
       };
       _negN = new Text3d("Compression", planeNegN, size) {
@@ -225,7 +231,7 @@ namespace AdSecGH.Parameters {
         VerticalAlignment = TextVerticalAlignment.Bottom,
       };
 
-      var planePosMyy = new Plane(_plane) {
+      var planePosMyy = new Plane(_previewPlane) {
         Origin = _previewPosYaxis.PointAt(1.05),
       };
       _posMyy = new Text3d("+Myy", planePosMyy, size) {
@@ -233,7 +239,7 @@ namespace AdSecGH.Parameters {
         VerticalAlignment = TextVerticalAlignment.Bottom,
       };
 
-      var planeNegMyy = new Plane(_plane) {
+      var planeNegMyy = new Plane(_previewPlane) {
         Origin = _previewNegYaxis.PointAt(1.05),
       };
       _negMyy = new Text3d("-Myy", planeNegMyy, size) {
@@ -241,7 +247,7 @@ namespace AdSecGH.Parameters {
         VerticalAlignment = TextVerticalAlignment.Top,
       };
 
-      var planePosMzz = new Plane(_plane) {
+      var planePosMzz = new Plane(_previewPlane) {
         Origin = _previewPosZaxis.PointAt(1.05),
       };
       _posMzz = new Text3d("+Mzz", planePosMzz, size) {
@@ -249,7 +255,7 @@ namespace AdSecGH.Parameters {
         VerticalAlignment = TextVerticalAlignment.Middle,
       };
 
-      var planeNegMzz = new Plane(_plane) {
+      var planeNegMzz = new Plane(_previewPlane) {
         Origin = _previewNegZaxis.PointAt(1.05),
       };
       _negMzz = new Text3d("-Mzz", planeNegMzz, size) {

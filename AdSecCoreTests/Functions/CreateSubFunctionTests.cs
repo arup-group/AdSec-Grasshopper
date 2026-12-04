@@ -17,7 +17,7 @@ namespace AdSecCoreTests.Functions {
       function = new CreateSubComponentFunction();
       function.Section.Value = new SectionDesign {
         Section = SectionBuilder.Get100Section(),
-        LocalPlane = OasysPlane.PlaneXY,
+        Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY },
       };
     }
 
@@ -29,7 +29,7 @@ namespace AdSecCoreTests.Functions {
     [Fact]
     public void ShouldMaintainThePlane() {
       function.Compute();
-      Assert.Equal(OasysPlane.PlaneXY, function.SubComponent.Value.SectionDesign.LocalPlane);
+      Assert.Equal(OasysPlane.PlaneXY, function.SubComponent.Value.SectionDesign.Planes.PreviewPlane);
     }
 
     [Fact]

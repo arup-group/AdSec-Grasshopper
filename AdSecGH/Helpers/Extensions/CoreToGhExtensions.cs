@@ -1,9 +1,24 @@
-﻿using AdSecCore.Functions;
+﻿using System;
+
+using AdSecCore.Functions;
 
 using Rhino.Geometry;
 
 namespace AdSecGH.Helpers {
   public static class CoreToGhExtensions {
+    public static Plane ResolvePreviewPlane(this SectionPlanes planes) {
+      var preview = planes.PreviewPlane.ToGh();
+      if (preview.Origin != Point3d.Unset) {
+        return preview;
+      }
+
+      var geometry = planes.GeometryPlane.ToGh();
+      if (!geometry.IsValid) {
+        throw new ArgumentException("Cannot resolve an unset preview plane without a valid geometry plane.", nameof(planes));
+      }
+      return geometry;
+    }
+
     public static Plane ToGh(this OasysPlane plane) {
       var origin = plane.Origin.ToGhPoint();
       var x = plane.XAxis.ToGhVector();
