@@ -10,6 +10,7 @@ using AdSecGHTests.Helpers;
 
 using Grasshopper;
 using Grasshopper.Kernel;
+using Grasshopper.Kernel.Types;
 
 using OasysUnits;
 using OasysUnits.Units;
@@ -94,6 +95,41 @@ namespace AdSecGHTests.Parameters {
       var transform = Transform.Identity;
       var boundingBox = _neutralAxisGoo.GetBoundingBox(transform);
       Assert.Equal(_neutralAxisGoo.AxisLine.BoundingBox, boundingBox);
+    }
+
+    [Fact]
+    public void CastTo_Line_ShouldReturnAxisLine() {
+      var line = Line.Unset;
+      Assert.True(_neutralAxisGoo.CastTo(ref line));
+      Assert.Equal(_neutralAxisGoo.AxisLine, line);
+    }
+
+    [Fact]
+    public void CastTo_GhLine_ShouldReturnAxisLine() {
+      GH_Line ghLine = null;
+      Assert.True(_neutralAxisGoo.CastTo(ref ghLine));
+      Assert.Equal(_neutralAxisGoo.AxisLine, ghLine.Value);
+    }
+
+    [Fact]
+    public void CastTo_GhCurve_ShouldReturnAxisLineCurve() {
+      GH_Curve ghCurve = null;
+      Assert.True(_neutralAxisGoo.CastTo(ref ghCurve));
+      Assert.Equal(_neutralAxisGoo.AxisLine.From, ghCurve.Value.PointAtStart);
+      Assert.Equal(_neutralAxisGoo.AxisLine.To, ghCurve.Value.PointAtEnd);
+    }
+
+    [Fact]
+    public void CastTo_UnsupportedType_ShouldReturnFalse() {
+      GH_Point point = null;
+      Assert.False(_neutralAxisGoo.CastTo(ref point));
+    }
+
+    [Fact]
+    public void GhLineParam_ShouldAcceptNeutralAxis() {
+      var ghLine = new GH_Line();
+      Assert.True(ghLine.CastFrom(_neutralAxisGoo));
+      Assert.Equal(_neutralAxisGoo.AxisLine, ghLine.Value);
     }
 
     [Fact]
