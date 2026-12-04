@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 
 using AdSecCore.Builders;
 using AdSecCore.Functions;
@@ -10,6 +11,7 @@ using AdSecGHTests.Helpers;
 
 using Grasshopper;
 using Grasshopper.Kernel;
+using Grasshopper.Kernel.Parameters;
 using Grasshopper.Kernel.Types;
 
 using OasysUnits;
@@ -126,10 +128,15 @@ namespace AdSecGHTests.Parameters {
     }
 
     [Fact]
-    public void GhLineParam_ShouldAcceptNeutralAxis() {
-      var ghLine = new GH_Line();
-      Assert.True(ghLine.CastFrom(_neutralAxisGoo));
-      Assert.Equal(_neutralAxisGoo.AxisLine, ghLine.Value);
+    public void LineParam_WhenConnectedToNeutralAxis_ShouldCollectAxisLine() {
+      var source = new Param_GenericObject();
+      source.PersistentData.Append(_neutralAxisGoo);
+      var lineParam = new Param_Line();
+      lineParam.AddSource(source);
+      lineParam.CollectData();
+      var collected = lineParam.VolatileData.AllData(true).Single() as GH_Line;
+      Assert.NotNull(collected);
+      Assert.Equal(_neutralAxisGoo.AxisLine, collected.Value);
     }
 
     [Fact]
