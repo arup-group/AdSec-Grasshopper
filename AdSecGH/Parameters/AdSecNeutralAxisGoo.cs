@@ -86,6 +86,25 @@ namespace AdSecGH.Parameters {
       throw new NotImplementedException();
     }
 
+    public override bool CastTo<Q>(ref Q target) {
+      if (typeof(Q) == typeof(Line)) {
+        target = (Q)(object)AxisLine;
+        return true;
+      }
+
+      if (typeof(Q) == typeof(GH_Line)) {
+        target = (Q)(object)new GH_Line(AxisLine);
+        return true;
+      }
+
+      if (typeof(Q) == typeof(GH_Curve)) {
+        target = (Q)(object)new GH_Curve(new LineCurve(AxisLine));
+        return true;
+      }
+
+      return false;
+    }
+
     private static bool IsNotSelected(GH_PreviewWireArgs args) {
       var defaultColor = Instances.Settings.GetValue("DefaultPreviewColour", Color.White);
       return args.Color.IsRgbEqualTo(defaultColor);
