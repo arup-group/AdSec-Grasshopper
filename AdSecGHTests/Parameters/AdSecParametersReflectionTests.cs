@@ -93,11 +93,11 @@ namespace AdSecGHTests.Parameters {
       var load = ILoad.Create(Force.FromKilonewtons(1000), Moment.FromKilonewtonMeters(100), Moment.Zero);
       //-----------------
       InstanceOfGoos.Add(new AdSecConcreteCrackCalculationParametersGoo(concreteCrackCalculationParameters));
-      InstanceOfGoos.Add(new AdSecCrackGoo(new CrackLoad() { Plane = OasysPlane.PlaneYZ, Load = solutionBuilder.Serviceability.Check(load).MaximumWidthCrack, }));
+      InstanceOfGoos.Add(new AdSecCrackGoo(new CrackLoad() { Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneYZ }, Load = solutionBuilder.Serviceability.Check(load).MaximumWidthCrack, }));
       InstanceOfGoos.Add(
         new AdSecDeformationGoo(IDeformation.Create(GetStrainOne(), GetCurvatureOne(), GetCurvatureOne())));
       InstanceOfGoos.Add(new AdSecDesignCodeGoo(adSecDesignCode));
-      InstanceOfGoos.Add(new AdSecFailureSurfaceGoo(new LoadSurfaceDesign() { LoadSurface = solution.Strength.GetFailureSurface(), LocalPlane = OasysPlane.PlaneXY }));
+      InstanceOfGoos.Add(new AdSecFailureSurfaceGoo(new LoadSurfaceDesign() { LoadSurface = solution.Strength.GetFailureSurface(), Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY } }));
       InstanceOfGoos.Add(new AdSecLoadGoo(ILoad.Create(new Force(), new Moment(), new Moment()), Plane.WorldXY));
       InstanceOfGoos.Add(new AdSecMaterialGoo(new MaterialDesign() {
         Material = Concrete.IS456.Edition_2000.M10,
@@ -109,7 +109,7 @@ namespace AdSecGHTests.Parameters {
       InstanceOfGoos.Add(new AdSecInteractionDiagramGoo(
         solution.Strength.GetForceMomentInteractionCurve(new Angle())[0], Angle.FromRadians(0), new Rectangle3d()));
       InstanceOfGoos.Add(new AdSecPointGoo(length, length));
-      InstanceOfGoos.Add(new AdSecProfileGoo(profile, Plane.WorldXY, Plane.WorldXY));
+      InstanceOfGoos.Add(new AdSecProfileGoo(profile, new SectionPlanes { GeometryPlane = OasysPlane.PlaneXY, PreviewPlane = OasysPlane.PlaneXY }));
       var barBundle
         = IBarBundle.Create(IReinforcement.Create(tensionCompressionCurve, tensionCompressionCurve), length);
       InstanceOfGoos.Add(new AdSecRebarBundleGoo(barBundle));
@@ -124,7 +124,7 @@ namespace AdSecGHTests.Parameters {
         ISubComponent = ISubComponent.Create(section, Geometry.Zero()),
         SectionDesign = new SectionDesign() {
           Section = section,
-          LocalPlane = OasysPlane.PlaneXY,
+          Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY },
           DesignCode = new DesignCode() {
             IDesignCode = IS456.Edition_2000,
           },

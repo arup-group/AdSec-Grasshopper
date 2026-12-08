@@ -105,12 +105,18 @@ namespace AdSecCoreTests.Functions {
             IDesignCode = IS456.Edition_2000,
           },
           Section = section,
-          LocalPlane = OasysPlane.PlaneXY
+          Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY, GeometryPlane = OasysPlane.PlaneXZ }
         }
       };
 
+      analyseFunction.Section.Value.Planes = analyseFunction.Section.Value.Planes.Duplicate();
       analyseFunction.Compute();
-      Assert.Equal(OasysPlane.PlaneXY, analyseFunction.LoadSurface.Value.LocalPlane);
+      Assert.Equal(OasysPlane.PlaneXY, analyseFunction.LoadSurface.Value.Planes.PreviewPlane);
+      Assert.Equal(OasysPlane.PlaneXZ, analyseFunction.LoadSurface.Value.Planes.GeometryPlane);
+      analyseFunction.Section.Value.Planes.GeometryPlane = OasysPlane.PlaneYZ;
+      Assert.Equal(OasysPlane.PlaneXZ, analyseFunction.LoadSurface.Value.Planes.GeometryPlane);
+      analyseFunction.Section.Value.Planes.PreviewPlane.Origin = new OasysPoint(10, 0, 0);
+      Assert.Equal(0, analyseFunction.LoadSurface.Value.Planes.PreviewPlane.Origin.X);
     }
   }
 }

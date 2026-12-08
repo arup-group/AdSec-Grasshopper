@@ -27,7 +27,7 @@ namespace AdSecGHCore {
         DesignCode = new DesignCode { IDesignCode = designCode, },
         MaterialName = "AS1163_C250",
         CodeName = "AS4100",
-        LocalPlane = OasysPlane.PlaneYZ,
+        Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneYZ },
       };
       return sectionDesign;
     }
@@ -45,7 +45,7 @@ namespace AdSecGHCore {
         DesignCode = new DesignCode { IDesignCode = designCode, },
         MaterialName = "AS1163_C250",
         CodeName = "IS456",
-        LocalPlane = OasysPlane.PlaneYZ,
+        Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneYZ },
       };
       return sectionDesign;
     }
