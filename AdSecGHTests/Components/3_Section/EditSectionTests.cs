@@ -75,13 +75,13 @@ namespace AdSecGHTests.Components {
     public void ShouldUseCustomPlane() {
       var profileDesign = ProfileDesign.From(SampleData.GetSectionDesign());
       var plane = OasysPlane.PlaneXZ;
-      profileDesign.LocalPlane = plane;
+      profileDesign.Planes.PreviewPlane = plane;
       var profile = new AdSecProfileGoo(profileDesign);
       _component.SetInputParamAt(1, profile);
       ComponentTesting.ComputeOutputs(_component);
       var profileOut = _component.GetOutputParamAt(1).GetValue<AdSecProfileGoo>(0, 0);
-      var inputPlane = profileDesign.LocalPlane;
-      var localPlane = profileOut.Value.LocalPlane;
+      var inputPlane = profileDesign.Planes.PreviewPlane;
+      var localPlane = profileOut.Value.Planes.PreviewPlane;
       Assert.Equal(inputPlane.XAxis.X, localPlane.XAxis.X);
       Assert.Equal(inputPlane.XAxis.Y, localPlane.XAxis.Y);
       Assert.Equal(inputPlane.XAxis.Z, localPlane.XAxis.Z);
@@ -92,12 +92,12 @@ namespace AdSecGHTests.Components {
       var profileDesign = ProfileDesign.From(SampleData.GetSectionDesign());
       var plane = OasysPlane.PlaneXZ;
       plane.XAxis = new OasysPoint(1, 2, 3); // Non-Normalised plane
-      profileDesign.LocalPlane = plane;
+      profileDesign.Planes.PreviewPlane = plane;
       var profile = new AdSecProfileGoo(profileDesign);
       _component.SetInputParamAt(1, profile);
       ComponentTesting.ComputeOutputs(_component);
       var profileOut = _component.GetOutputParamAt(1).GetValue<AdSecProfileGoo>(0, 0);
-      var localPlane = profileOut.Value.LocalPlane;
+      var localPlane = profileOut.Value.Planes.PreviewPlane;
       Assert.True(localPlane.XAxis.X <= 1);
       Assert.True(localPlane.XAxis.Y <= 1);
       Assert.True(localPlane.XAxis.Z <= 1);
@@ -110,6 +110,19 @@ namespace AdSecGHTests.Components {
       ComponentTesting.ComputeOutputs(_component);
       var sectionOut = _component.GetOutputParamAt(0).GetValue<AdSecSectionGoo>(0, 0);
       Assert.NotNull(sectionOut);
+    }
+
+    [Fact]
+    public void ShouldPreserveBothPlanesWhenEditingSection() {
+      var design = SampleData.GetSectionDesign();
+      design.Planes.GeometryPlane = OasysPlane.PlaneXY;
+      design.Planes.PreviewPlane = OasysPlane.PlaneYZ;
+      _component.SetInputParamAt(0, new AdSecSectionGoo(new AdSecSection(design)));
+      ComponentTesting.ComputeOutputs(_component);
+
+      var section = _component.GetOutputParamAt(0).GetValue<AdSecSectionGoo>(0, 0).Value;
+      Assert.Equal(design.Planes.GeometryPlane, section.Planes.GeometryPlane);
+      Assert.Equal(design.Planes.PreviewPlane, section.Planes.PreviewPlane);
     }
 
     [Fact]

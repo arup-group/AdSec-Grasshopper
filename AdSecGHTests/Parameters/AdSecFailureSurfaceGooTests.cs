@@ -4,6 +4,7 @@ using System.Diagnostics.CodeAnalysis;
 using AdSecCore.Builders;
 using AdSecCore.Functions;
 
+using AdSecGH.Helpers;
 using AdSecGH.Parameters;
 
 using Grasshopper.Kernel.Types;
@@ -24,9 +25,31 @@ namespace AdSecGHTests.Parameters {
       Solution ??= new SolutionBuilder().Build();
       var loadSurface = new LoadSurfaceDesign() {
         LoadSurface = Solution.Strength.GetFailureSurface(),
-        LocalPlane = OasysPlane.PlaneXY
+        Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY }
       };
       _testGoo = new AdSecFailureSurfaceGoo(loadSurface);
+    }
+
+    [Fact]
+    public void UnsetLocalPlaneUsesGeometryPlaneForMeshAndLabels() {
+      var global = Plane.WorldXY;
+      var surface = Solution.Strength.GetFailureSurface();
+      var fallback = new AdSecFailureSurfaceGoo(new LoadSurfaceDesign {
+        LoadSurface = surface,
+        Planes = new SectionPlanes { GeometryPlane = global.ToOasys(), PreviewPlane = Plane.Unset.ToOasys() }
+      });
+      var explicitPlane = new AdSecFailureSurfaceGoo(new LoadSurfaceDesign {
+        LoadSurface = surface,
+        Planes = new SectionPlanes { PreviewPlane = global.ToOasys() }
+      });
+
+      Assert.True(fallback.Boundingbox.IsValid);
+      Assert.Equal(explicitPlane.Boundingbox, fallback.Boundingbox);
+      Assert.Equal(explicitPlane.Value.Vertices.Count, fallback.Value.Vertices.Count);
+      Assert.Equal(explicitPlane.Value.Vertices[0], fallback.Value.Vertices[0]);
+      Assert.NotNull(fallback._posN);
+      Assert.NotNull(fallback._posMyy);
+      Assert.NotNull(fallback._posMzz);
     }
 
     [Fact]
@@ -119,7 +142,7 @@ namespace AdSecGHTests.Parameters {
       Assert.IsType<AdSecFailureSurfaceGoo>(result);
       var newGoo = (AdSecFailureSurfaceGoo)result;
 
-      Assert.Equal(_testGoo.FailureSurface.LocalPlane.Origin.X + 1, newGoo.FailureSurface.LocalPlane.Origin.X);
+      Assert.Equal(_testGoo.FailureSurface.Planes.PreviewPlane.Origin.X + 1, newGoo.FailureSurface.Planes.PreviewPlane.Origin.X);
       Assert.Equal(_testGoo.FailureSurface.LoadSurface, newGoo.FailureSurface.LoadSurface);
 
       var originalVertex = _testGoo.Value.Vertices[0];
@@ -155,7 +178,7 @@ namespace AdSecGHTests.Parameters {
       var newGoo = (AdSecFailureSurfaceGoo)_testGoo.Transform(transform);
       var originalVertex = _testGoo.Value.Vertices[0];
       var transformedVertex = newGoo.Value.Vertices[0];
-      Assert.Equal(_testGoo.FailureSurface.LocalPlane.Origin.X + 1, newGoo.FailureSurface.LocalPlane.Origin.X);
+      Assert.Equal(_testGoo.FailureSurface.Planes.PreviewPlane.Origin.X + 1, newGoo.FailureSurface.Planes.PreviewPlane.Origin.X);
       Assert.Equal(originalVertex.X + 1, transformedVertex.X, 5);
       Assert.Equal(originalVertex.Y, transformedVertex.Y, 5);
       Assert.Equal(originalVertex.Z, transformedVertex.Z, 5);

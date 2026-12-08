@@ -31,7 +31,7 @@ namespace AdSecGH.Parameters {
     }
 
     private Line CalculateNeutralAxis() {
-      var local = m_value.Solution.SectionDesign.LocalPlane.ToGh();
+      var local = m_value.Solution.SectionDesign.Planes.ResolvePreviewPlane();
       var profile = new AdSecSolutionGoo(m_value.Solution).ProfileEdge;
       double offset = m_value.Offset.As(DefaultUnits.LengthUnitGeometry);
       double angleRadians = m_value.Angle;
