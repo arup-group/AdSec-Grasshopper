@@ -273,8 +273,8 @@ namespace AdSecGHTests.Parameters {
     [Fact]
     public void DrawViewportWires_Returns_WhenValueIsInvalid() {
       _testGoo.Value = new Mesh();
-
-      _testGoo.DrawViewportWires(null);
+      var exception = Record.Exception(() => _testGoo.DrawViewportWires(null));
+      Assert.Null(exception);
     }
 
     private static object CastTo(AdSecFailureSurfaceGoo goo, System.Type targetType, out bool success) {
