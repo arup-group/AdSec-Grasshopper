@@ -34,11 +34,6 @@ Please make sure to update tests as appropriate.
 
 ## Development
 
-Plane data in `ProfileDesign`, `SectionDesign`, `LoadSurfaceDesign`, and `CrackLoad` is
-accessed through `Planes`. `GeometryPlane` is the source geometry plane; `PreviewPlane`
-is the requested preview plane. In Grasshopper, an unset preview plane uses the geometry
-plane. Code using the former direct plane properties must use `Planes` instead.
-
 You will need to setup [pre-commit](https://pre-commit.com/) for doing development.
 
 ```bash
