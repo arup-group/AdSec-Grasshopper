@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Linq;
 
 using AdSecCore.Builders;
 using AdSecCore.Functions;
@@ -11,6 +12,8 @@ using AdSecGHTests.Helpers;
 
 using Grasshopper;
 using Grasshopper.Kernel;
+using Grasshopper.Kernel.Parameters;
+using Grasshopper.Kernel.Types;
 
 using OasysUnits;
 using OasysUnits.Units;
@@ -117,6 +120,48 @@ namespace AdSecGHTests.Parameters {
       var transform = Transform.Identity;
       var boundingBox = _neutralAxisGoo.GetBoundingBox(transform);
       Assert.Equal(_neutralAxisGoo.AxisLine.BoundingBox, boundingBox);
+    }
+
+    [Fact]
+    public void CastTo_Line_ShouldReturnAxisLine() {
+      var line = Line.Unset;
+      Assert.True(_neutralAxisGoo.CastTo(ref line));
+      Assert.Equal(_neutralAxisGoo.AxisLine, line);
+    }
+
+    [Fact]
+    public void CastTo_GhLine_ShouldReturnAxisLine() {
+      GH_Line ghLine = null;
+      Assert.True(_neutralAxisGoo.CastTo(ref ghLine));
+      Assert.Equal(_neutralAxisGoo.AxisLine, ghLine.Value);
+    }
+
+    [Fact]
+    public void CastTo_GhCurve_ShouldReturnAxisLineCurve() {
+      GH_Curve ghCurve = null;
+      Assert.True(_neutralAxisGoo.CastTo(ref ghCurve));
+      Assert.Equal(_neutralAxisGoo.AxisLine.From, ghCurve.Value.PointAtStart);
+      Assert.Equal(_neutralAxisGoo.AxisLine.To, ghCurve.Value.PointAtEnd);
+    }
+
+    [Fact]
+    public void CastTo_UnsupportedType_ShouldReturnFalse() {
+      GH_Point point = null;
+      Assert.False(_neutralAxisGoo.CastTo(ref point));
+    }
+
+    [Fact]
+    public void LineParam_WhenConnectedToNeutralAxis_ShouldCollectAxisLine() {
+      var source = new Param_GenericObject();
+      source.CreateAttributes();
+      source.PersistentData.Append(_neutralAxisGoo);
+      var lineParam = new Param_Line();
+      lineParam.CreateAttributes();
+      lineParam.AddSource(source);
+      lineParam.CollectData();
+      var collected = lineParam.VolatileData.AllData(true).Single() as GH_Line;
+      Assert.NotNull(collected);
+      Assert.Equal(_neutralAxisGoo.AxisLine, collected.Value);
     }
 
     [Fact]
