@@ -299,8 +299,12 @@ namespace Oasys.GH.Helpers {
           typeof(CrackArrayParameter), a => {
             var cracks = (a as CrackArrayParameter).Value;
             var cracksGoo = new List<AdSecCrackGoo>();
-            foreach (var crack in cracks) {
-              cracksGoo.Add(new AdSecCrackGoo(crack));
+            if (cracks != null) {
+              foreach (var crack in cracks) {
+                if (crack != null) {
+                  cracksGoo.Add(new AdSecCrackGoo(crack));
+                }
+              }
             }
 
             return cracksGoo;
