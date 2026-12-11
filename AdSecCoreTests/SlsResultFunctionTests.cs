@@ -88,6 +88,37 @@ namespace AdSecCoreTests.Functions {
       Assert.Equal(69, _component.CrackOutput.Value.Length);
     }
 
+    [Fact]
+    public void ShouldHaveNoCracksAndNoMaximumCrackWhenOutsideCapacity() {
+      _component.LoadInput.Value = ILoad.Create(
+        Force.FromKilonewtons(1e9),
+        Moment.FromKilonewtonMeters(1e9),
+        Moment.FromKilonewtonMeters(1e9));
+
+      _component.Compute();
+
+      Assert.Empty(_component.CrackOutput.Value);
+      Assert.Null(_component.MaximumCrackOutput.Value);
+      Assert.Single(_component.WarningMessages);
+      Assert.Equal("The section is failing and the cracks are so large we can't even compute them!", _component.WarningMessages[0]);
+    }
+
+    [Fact]
+    public void ShouldHaveNoCracksAndNoMaximumCrackWhenCrackUtilisationIsZero() {
+      _component.LoadInput.Value = ILoad.Create(
+        Force.FromKilonewtons(-100),
+        Moment.Zero,
+        Moment.Zero);
+
+      _component.Compute();
+
+      Assert.Equal(0, _component.CrackUtilOutput.Value, comparer);
+      Assert.Empty(_component.CrackOutput.Value);
+      Assert.Null(_component.MaximumCrackOutput.Value);
+      Assert.Empty(_component.WarningMessages);
+      Assert.Empty(_component.RemarkMessages);
+    }
+
     public static bool IsLoadEqual(ILoad expected, ILoad calculated) {
       return expected.X.Value.Equals(calculated.X.Value) && expected.YY.Value.Equals(calculated.YY.Value) && expected.ZZ.Value.Equals(calculated.ZZ.Value);
     }
@@ -127,13 +158,13 @@ namespace AdSecCoreTests.Functions {
     }
 
     [Fact]
-    public void NullDeformationShouldBeInvalid() {
+    public void NullLoadShouldBeInvalid() {
       ILoad? load = null;
       Assert.False(LoadExtensions.IsValid(load));
     }
 
     [Fact]
-    public void NullLoadShouldBeInvalid() {
+    public void NullDeformationShouldBeInvalid() {
       IDeformation? deformation = null;
       Assert.False(LoadExtensions.IsValid(deformation));
     }
