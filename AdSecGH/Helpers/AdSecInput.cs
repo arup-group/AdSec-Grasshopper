@@ -1,6 +1,8 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 
+using AdSecCore.Functions;
+
 using AdSecGH.Parameters;
 
 using Grasshopper.Kernel;
@@ -67,7 +69,7 @@ namespace AdSecGH.Helpers {
         profileGoo = adsecGoo;
       } else if (ghType.Value is OasysProfileGoo oasysGoo) {
         var profile = AdSecProfiles.CreateProfile(oasysGoo.Value);
-        profileGoo = new AdSecProfileGoo(profile, Plane.WorldYZ, Plane.WorldYZ);
+        profileGoo = new AdSecProfileGoo(profile, new SectionPlanes());
       } else {
         castSuccessful = false;
       }

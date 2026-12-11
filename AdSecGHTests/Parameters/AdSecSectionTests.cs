@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 
 using AdSecCore;
+using AdSecCore.Builders;
 using AdSecCore.Functions;
 
 using AdSecGH.Helpers;
@@ -39,6 +41,27 @@ namespace AdSecGHTests.Parameters {
       var section = CreateSection();
       var designCode = EN1992.Part1_1.Edition_2004.NationalAnnex.DE.Edition_2013;
       _sectionTest = new AdSecSection(section, designCode, "test1", "test2", Plane.WorldXY);
+    }
+
+    [Fact]
+    public void UnsetLocalPlaneUsesGeometryPlaneForSectionAndReinforcement() {
+      var design = new SolutionBuilder().Build().SectionDesign;
+      design.Planes.GeometryPlane = Plane.WorldXY.ToOasys();
+      design.Planes.PreviewPlane = Plane.Unset.ToOasys();
+      var fallback = new AdSecSection(design);
+      design.Planes.PreviewPlane = Plane.WorldXY.ToOasys();
+      var expected = new AdSecSection(design);
+
+      Assert.Equal(Plane.WorldXY, fallback.Planes.ResolvePreviewPlane());
+      Assert.True(fallback.SolidBrep.IsValid);
+      Assert.Equal(expected.SolidBrep.GetBoundingBox(false), fallback.SolidBrep.GetBoundingBox(false));
+      var fallbackBars = fallback.ReinforcementData.SelectMany(x => x.RebarEdges).ToList();
+      var expectedBars = expected.ReinforcementData.SelectMany(x => x.RebarEdges).ToList();
+      Assert.NotEmpty(fallbackBars);
+      Assert.Equal(expectedBars.Count, fallbackBars.Count);
+      for (int i = 0; i < fallbackBars.Count; i++) {
+        Assert.True(fallbackBars[i].Plane.EpsilonEquals(expectedBars[i].Plane, 1e-10));
+      }
     }
 
     [Fact]
@@ -91,7 +114,7 @@ namespace AdSecGHTests.Parameters {
       Assert.Equal(_sectionTest.IsValid, duplicate.IsValid);
       Assert.Equal(_sectionTest.DesignCode, duplicate.DesignCode);
       Assert.Equal(_sectionTest._materialName, duplicate._materialName);
-      Assert.Equal(_sectionTest.LocalPlane, duplicate.LocalPlane);
+      Assert.Equal(_sectionTest.Planes.ResolvePreviewPlane(), duplicate.Planes.ResolvePreviewPlane());
       Assert.Equal(_sectionTest.Section.ToString(), duplicate.Section.ToString());
     }
 

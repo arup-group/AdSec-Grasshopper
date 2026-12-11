@@ -33,7 +33,7 @@ namespace AdSecGH.Parameters {
         throw new System.ArgumentNullException(nameof(crackLoad));
       }
 
-      var plane = Value.Plane.ToGh();
+      var plane = Value.Planes.ResolvePreviewPlane();
       // create point from crack position in global axis
       var point3d = new Point3d(m_value.Load.Position.Y.Value, m_value.Load.Position.Z.Value, 0);
 

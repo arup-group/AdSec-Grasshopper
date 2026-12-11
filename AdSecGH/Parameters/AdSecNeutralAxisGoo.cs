@@ -31,7 +31,7 @@ namespace AdSecGH.Parameters {
     }
 
     private Line CalculateNeutralAxis() {
-      var local = m_value.Solution.SectionDesign.LocalPlane.ToGh();
+      var local = m_value.Solution.SectionDesign.Planes.ResolvePreviewPlane();
       var profile = new AdSecSolutionGoo(m_value.Solution).ProfileEdge;
       double offset = m_value.Offset.As(DefaultUnits.LengthUnitGeometry);
       double angleRadians = m_value.Angle;
@@ -84,6 +84,25 @@ namespace AdSecGH.Parameters {
 
     public override IGH_GeometricGoo Morph(SpaceMorph xmorph) {
       throw new NotImplementedException();
+    }
+
+    public override bool CastTo<Q>(ref Q target) {
+      if (typeof(Q) == typeof(Line)) {
+        target = (Q)(object)AxisLine;
+        return true;
+      }
+
+      if (typeof(Q) == typeof(GH_Line)) {
+        target = (Q)(object)new GH_Line(AxisLine);
+        return true;
+      }
+
+      if (typeof(Q) == typeof(GH_Curve)) {
+        target = (Q)(object)new GH_Curve(new LineCurve(AxisLine));
+        return true;
+      }
+
+      return false;
     }
 
     private static bool IsNotSelected(GH_PreviewWireArgs args) {

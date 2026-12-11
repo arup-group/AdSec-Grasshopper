@@ -55,7 +55,11 @@ namespace AdSecGH.Components {
         return null;
       }
 
-      return Process.Start(fullPath, file);
+      return Process.Start(CreateAdSecStartInfo(fullPath, file));
+    }
+
+    internal static ProcessStartInfo CreateAdSecStartInfo(string executablePath, string file) {
+      return new ProcessStartInfo(executablePath, $"\"{file}\"");
     }
 
     public override bool Read(GH_IReader reader) {

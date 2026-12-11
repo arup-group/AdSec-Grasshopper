@@ -22,7 +22,6 @@ namespace AdSecGHTests.Parameters {
 
       return new CrackLoad {
         Load = sls.MaximumWidthCrack,
-        Plane = solution.SectionDesign.LocalPlane,
       };
     }
 
