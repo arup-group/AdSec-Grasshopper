@@ -62,7 +62,7 @@ namespace AdSecCore.Functions {
       Solution.Value = sectionSolution;
       LoadSurface.Value = new LoadSurfaceDesign() {
         LoadSurface = solution.Strength.GetFailureSurface(),
-        LocalPlane = sectionSolution.SectionDesign.LocalPlane,
+        Planes = sectionSolution.SectionDesign.Planes.Duplicate(),
       };
 
     }

@@ -80,7 +80,7 @@ namespace AdSecGHCore.Functions {
         sections.Add(new SectionDesign() {
           Section = jsonParser.Sections[i],
           DesignCode = designCode,
-          LocalPlane = Plane.Value[planeIndex],
+          Planes = new SectionPlanes { PreviewPlane = Plane.Value[planeIndex] },
         });
       }
 

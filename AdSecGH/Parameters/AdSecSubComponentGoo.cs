@@ -37,7 +37,7 @@ namespace AdSecGH.Parameters {
       SubComponent = subComponent;
       offset = subComponent.ISubComponent.Offset;
       var sectionDesign = subComponent.SectionDesign;
-      var plane = sectionDesign.LocalPlane.ToGh();
+      var plane = sectionDesign.Planes.ResolvePreviewPlane();
       section = new AdSecSection(sectionDesign);
 
       if (!PlaneHelper.IsNotParallelToWorldXYZ(plane)) {

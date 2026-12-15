@@ -83,7 +83,7 @@ namespace AdSecCore.Functions {
       SectionOut.Value = new SectionDesign {
         Section = section,
         DesignCode = DesignCodeOut.Value,
-        LocalPlane = Section.Value.LocalPlane,
+        Planes = Section.Value.Planes.Duplicate(),
         CodeName = DesignCodeOut.Value.DesignCodeName,
         MaterialName = MaterialOut.Value.GradeName,
       };

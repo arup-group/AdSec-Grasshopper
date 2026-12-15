@@ -482,7 +482,7 @@ namespace Oasys.GH.Helpers {
             var profileGoo = new AdSecProfileGoo(profileDesign);
 
             // reinforcemnt are in global and need to be converted to local
-            var globalPlane = profileGoo.GlobalPlane;
+            var globalPlane = profileGoo.Value.Planes.GeometryPlane.ToGh();
             var reinforcementDefaultPlane = Plane.WorldYZ;
 
             if (!reinforcementDefaultPlane.Equals(globalPlane)) {
@@ -497,8 +497,10 @@ namespace Oasys.GH.Helpers {
 
             return new ProfileDesign(){
               Profile = profileGoo.Clone(),
-              GlobalPlane = profileGoo.GlobalPlane.ToOasys(),
-              LocalPlane = profileGoo.LocalPlane.ToOasys(),
+              Planes = new SectionPlanes {
+                GeometryPlane = globalPlane.ToOasys(),
+                PreviewPlane = profileGoo.Value.Planes.ResolvePreviewPlane().ToOasys(),
+              },
               OffsetY = profileDesign.OffsetY,
               OffsetZ = profileDesign.OffsetZ
             };

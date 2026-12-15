@@ -41,7 +41,7 @@ namespace AdSecGHTests.Components {
     public CreateSectionTests() {
       component = new CreateSection();
       var profile = new ProfileBuilder().WidthDepth(1).WithWidth(2).Build();
-      var profileDesign = new ProfileDesign { Profile = profile, LocalPlane = OasysPlane.PlaneYZ, };
+      var profileDesign = new ProfileDesign { Profile = profile, Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneYZ } };
       component.SetInputParamAt(0, new AdSecProfileGoo(profileDesign));
       var adSecMaterial = new AdSecMaterialGoo(new MaterialDesign { Material = SectionMat, DesignCode = new DesignCode { IDesignCode = DesignCode, DesignCodeName = null, }, });
       component.SetInputParamAt(1, adSecMaterial);
@@ -144,8 +144,7 @@ namespace AdSecGHTests.Components {
 
       var profileDesign = new ProfileDesign {
         Profile = profile,
-        GlobalPlane = globalPlane.ToOasys(),
-        LocalPlane = globalPlane.ToOasys()
+        Planes = new SectionPlanes { GeometryPlane = globalPlane.ToOasys(), PreviewPlane = globalPlane.ToOasys() }
       };
 
       var profileGoo = new AdSecProfileGoo(profileDesign);

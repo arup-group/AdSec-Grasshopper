@@ -61,14 +61,14 @@ namespace AdSecCore.Functions {
       LoadOutput.Value = Sls.Load;
       DeformationOutput.Value = Sls.Deformation;
 
-      var plane = SolutionInput.Value.SectionDesign.LocalPlane;
+      var planes = SolutionInput.Value.SectionDesign.Planes;
 
       // crack load
       var cracks = new List<CrackLoad>();
       foreach (var crack in Sls.Cracks) {
         cracks.Add(new CrackLoad {
           Load = crack,
-          Plane = plane
+          Planes = planes.Duplicate()
         });
       }
       CrackOutput.Value = cracks.ToArray();
@@ -76,7 +76,7 @@ namespace AdSecCore.Functions {
       //maximum crck width
       MaximumCrackOutput.Value = new CrackLoad {
         Load = Sls.MaximumWidthCrack,
-        Plane = plane
+        Planes = planes.Duplicate()
       };
 
       //crack utilisation

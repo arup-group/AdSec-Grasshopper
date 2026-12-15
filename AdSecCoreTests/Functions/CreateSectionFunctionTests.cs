@@ -89,12 +89,12 @@ namespace AdSecCoreTests.Functions {
     public void ShouldPropagateGlobalPlaneToSectionDesign() {
       function.Profile.Value = new ProfileDesign() {
         Profile = new ProfileBuilder().WidthDepth(1).WithWidth(2).Build(),
-        GlobalPlane = OasysPlane.PlaneXY,
+        Planes = new SectionPlanes { GeometryPlane = OasysPlane.PlaneXY },
       };
 
       function.Compute();
 
-      Assert.Equal(OasysPlane.PlaneXY, function.Section.Value.GlobalPlane);
+      Assert.Equal(OasysPlane.PlaneXY, function.Section.Value.Planes.GeometryPlane);
     }
 
     [Fact]

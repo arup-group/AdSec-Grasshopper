@@ -3,6 +3,7 @@ using System.Linq;
 
 using AdSecGH;
 using AdSecGH.Components;
+using AdSecGH.Helpers;
 using AdSecGH.Parameters;
 using AdSecGH.Properties;
 
@@ -122,6 +123,71 @@ namespace AdSecGHTests.Components {
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void PerimeterShouldStoreResolvedLocalPlane(bool useBrep, bool connectPlane) {
+      _component.SetSelected(0, 13);
+      var boundaryPlane = new Plane(new Point3d(12, 23, 34), new Vector3d(1, 2, 3));
+      var boundary = new Rectangle3d(boundaryPlane, 10, 20).ToNurbsCurve();
+      if (useBrep) {
+        ComponentTestHelper.SetInput(_component, Brep.CreatePlanarBreps(boundary, 0.001)[0]);
+      } else {
+        ComponentTestHelper.SetInput(_component, boundary);
+      }
+
+      var explicitPlane = new Plane(new Point3d(45, 56, 67), Vector3d.XAxis, Vector3d.ZAxis);
+      if (connectPlane) {
+        ComponentTestHelper.SetInput(_component, explicitPlane, _component.Params.Input.Count - 1);
+      }
+
+      ComponentTestHelper.ComputeData(_component);
+      var result = (AdSecProfileGoo)ComponentTestHelper.GetOutput(_component);
+      var expectedPlane = connectPlane ? explicitPlane : result.Value.Planes.GeometryPlane.ToGh();
+
+      Assert.True(result.Value.Planes.GeometryPlane.ToGh().IsValid);
+      Assert.NotEqual(Plane.WorldYZ, result.Value.Planes.GeometryPlane.ToGh());
+      Assert.True(result.Value.Planes.ResolvePreviewPlane().IsValid);
+      Assert.Equal(expectedPlane, result.Value.Planes.ResolvePreviewPlane());
+      Assert.True(expectedPlane.EpsilonEquals(result.Value.Planes.PreviewPlane.ToGh(), 1e-10));
+      Assert.True(result.Boundingbox.IsValid);
+    }
+
+    [Fact]
+    public void StandardProfileWithoutPlaneShouldUseWorldYZ() {
+      _component.SetSelected(0, 15);
+      ComponentTestHelper.SetInput(_component, 11);
+      ComponentTestHelper.SetInput(_component, 22, 1);
+
+      ComponentTestHelper.ComputeData(_component);
+      var result = (AdSecProfileGoo)ComponentTestHelper.GetOutput(_component);
+
+      Assert.Equal(Plane.WorldYZ, result.Value.Planes.ResolvePreviewPlane());
+      Assert.Equal(Plane.WorldYZ, result.Value.Planes.PreviewPlane.ToGh());
+      Assert.True(result.Boundingbox.IsValid);
+    }
+
+    [Fact]
+    public void StandardProfileShouldNotReusePreviousPerimeterPlane() {
+      _component.SetSelected(0, 13);
+      var boundaryPlane = new Plane(new Point3d(12, 23, 34), Vector3d.XAxis, Vector3d.YAxis);
+      ComponentTestHelper.SetInput(_component, new Rectangle3d(boundaryPlane, 10, 20).ToNurbsCurve());
+      ComponentTestHelper.ComputeData(_component);
+      var perimeter = (AdSecProfileGoo)ComponentTestHelper.GetOutput(_component);
+      Assert.NotEqual(Plane.WorldYZ, perimeter.Value.Planes.GeometryPlane.ToGh());
+
+      _component.SetSelected(0, 15);
+      ComponentTestHelper.SetInput(_component, 11);
+      ComponentTestHelper.SetInput(_component, 22, 1);
+      ComponentTestHelper.ComputeData(_component);
+      var standard = (AdSecProfileGoo)ComponentTestHelper.GetOutput(_component);
+
+      Assert.Equal(Plane.WorldYZ, standard.Value.Planes.GeometryPlane.ToGh());
+      Assert.Equal(Plane.WorldYZ, standard.Value.Planes.ResolvePreviewPlane());
+    }
+
+    [Theory]
     [InlineData(0, "STD A(m) 0.11 0.11 0.11 0.11")] //angle
     [InlineData(1, "CAT 2CHB2B 2CHB2B381x102x110")] //catalogue
     [InlineData(2, "STD CH(m) 0.11 0.11 0.11 0.11")] //channel
@@ -153,15 +219,15 @@ namespace AdSecGHTests.Components {
       var str = result.Value.Profile.Description();
       Assert.NotNull(result);
       Assert.Equal(expectedDesc, result.Value.Profile.Description());
-      Assert.Equal(0, result.Value.LocalPlane.Origin.X);
-      Assert.Equal(0, result.Value.LocalPlane.Origin.Y);
-      Assert.Equal(0, result.Value.LocalPlane.Origin.Z);
-      Assert.Equal(0, result.Value.LocalPlane.XAxis.X);
-      Assert.Equal(1, result.Value.LocalPlane.XAxis.Y);
-      Assert.Equal(0, result.Value.LocalPlane.XAxis.Z);
-      Assert.Equal(0, result.Value.LocalPlane.YAxis.X);
-      Assert.Equal(0, result.Value.LocalPlane.YAxis.Y);
-      Assert.Equal(1, result.Value.LocalPlane.YAxis.Z);
+      Assert.Equal(0, result.Value.Planes.PreviewPlane.Origin.X);
+      Assert.Equal(0, result.Value.Planes.PreviewPlane.Origin.Y);
+      Assert.Equal(0, result.Value.Planes.PreviewPlane.Origin.Z);
+      Assert.Equal(0, result.Value.Planes.PreviewPlane.XAxis.X);
+      Assert.Equal(1, result.Value.Planes.PreviewPlane.XAxis.Y);
+      Assert.Equal(0, result.Value.Planes.PreviewPlane.XAxis.Z);
+      Assert.Equal(0, result.Value.Planes.PreviewPlane.YAxis.X);
+      Assert.Equal(0, result.Value.Planes.PreviewPlane.YAxis.Y);
+      Assert.Equal(1, result.Value.Planes.PreviewPlane.YAxis.Z);
     }
 
     [Theory]

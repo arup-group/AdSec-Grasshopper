@@ -1,12 +1,29 @@
-﻿using AdSecCore.Functions;
+﻿using System;
+
+using AdSecCore.Functions;
 
 using AdSecGH.Helpers;
+
+using Rhino.Geometry;
 
 using Xunit;
 
 namespace AdSecGHTests.Helpers {
   [Collection("GrasshopperFixture collection")]
   public class CoreToGhExtensionsTests {
+    [Fact]
+    public void ResolvePreviewPlaneUsesGeometryWhenPreviewIsUnset() {
+      var global = new Plane(new Point3d(10, 20, 30), Vector3d.XAxis, Vector3d.YAxis);
+      var local = new Plane(new Point3d(40, 50, 60), Vector3d.YAxis, Vector3d.ZAxis);
+      var planes = new SectionPlanes { GeometryPlane = global.ToOasys(), PreviewPlane = local.ToOasys() };
+
+      Assert.True(local.EpsilonEquals(planes.ResolvePreviewPlane(), 1e-10));
+      planes.PreviewPlane = Plane.Unset.ToOasys();
+      Assert.True(global.EpsilonEquals(planes.ResolvePreviewPlane(), 1e-10));
+      planes.GeometryPlane = Plane.Unset.ToOasys();
+      Assert.Throws<ArgumentException>(() => planes.ResolvePreviewPlane());
+    }
+
     [Fact]
     public void ShouldConvertPlane() {
       // Arrange

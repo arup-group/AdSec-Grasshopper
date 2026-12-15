@@ -76,7 +76,7 @@ namespace AdSecGHTests.Helpers {
           DesignCode = new DesignCode() {
             IDesignCode = IS456.Edition_2000
           },
-          LocalPlane = OasysPlane.PlaneXY,
+          Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY },
         }
       };
       var input = new AdSecSubComponentGoo(subComponent);

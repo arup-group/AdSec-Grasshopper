@@ -54,7 +54,7 @@ namespace AdSecGH.Parameters {
       }
 
       if (typeof(Q).IsAssignableFrom(typeof(AdSecProfileGoo))) {
-        target = Value == null ? default : (Q)(object)new AdSecProfileGoo(Value.Section.Profile, Value.GlobalPlane, Value.LocalPlane);
+        target = Value == null ? default : (Q)(object)new AdSecProfileGoo(Value.Section.Profile, Value.Planes);
         return true;
       }
 
@@ -217,8 +217,7 @@ namespace AdSecGH.Parameters {
         },
         CodeName = value._codeName,
         MaterialName = value._materialName,
-        GlobalPlane = value.GlobalPlane.ToOasys(),
-        LocalPlane = value.LocalPlane.ToOasys()
+        Planes = value.Planes.Duplicate()
       };
     }
 

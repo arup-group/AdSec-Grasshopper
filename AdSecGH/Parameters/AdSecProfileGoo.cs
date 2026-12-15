@@ -54,8 +54,6 @@ namespace AdSecGH.Parameters {
     public override string TypeName => "Profile";
     public List<Polyline> VoidEdges { get; private set; }
     public Polyline Polyline { get; private set; }
-    public Plane LocalPlane { get; private set; }
-    public Plane GlobalPlane { get; private set; }
     private Line previewXaxis;
     private Line previewYaxis;
     private Line previewZaxis;
@@ -67,33 +65,16 @@ namespace AdSecGH.Parameters {
       }
 
       Profile = profileDesign.Profile;
-      LocalPlane = profileDesign.LocalPlane.ToGh();
-      GlobalPlane = profileDesign.GlobalPlane.ToGh();
-      var edges = PolylinesFromAdSecProfile(Profile, GlobalPlane, LocalPlane);
+      var edges = PolylinesFromAdSecProfile(Profile, Value.Planes);
       Polyline = edges.Item1;
       VoidEdges = edges.Item2;
       UpdatePreview();
     }
 
-    public AdSecProfileGoo(IProfile profile, Plane globalPlane, Plane local) {
-      if (profile == null) {
-        const string error = "Profile cannot be null";
-        throw new ArgumentNullException(nameof(profile), error);
-      }
-
-      Value = new ProfileDesign() {
-        Profile = profile,
-        LocalPlane = local.ToOasys(),
-        GlobalPlane = globalPlane.ToOasys(),
-      };
-      Profile = profile;
-      LocalPlane = local;
-      GlobalPlane = globalPlane;
-      var edges = PolylinesFromAdSecProfile(profile, GlobalPlane, LocalPlane);
-      Polyline = edges.Item1;
-      VoidEdges = edges.Item2;
-      UpdatePreview();
-    }
+    public AdSecProfileGoo(IProfile profile, SectionPlanes planes) : this(new ProfileDesign {
+      Profile = profile ?? throw new ArgumentNullException(nameof(profile)),
+      Planes = planes?.Duplicate() ?? throw new ArgumentNullException(nameof(planes)),
+    }) { }
 
     public void DrawViewportMeshes(GH_PreviewMeshArgs args) { }
 
@@ -260,7 +241,7 @@ namespace AdSecGH.Parameters {
     }
 
     public override IGH_GeometricGoo DuplicateGeometry() {
-      return new AdSecProfileGoo(Clone(), new Plane(GlobalPlane), new Plane(LocalPlane));
+      return new AdSecProfileGoo(Clone(), Value.Planes);
     }
 
     public override BoundingBox GetBoundingBox(Transform xform) {
@@ -284,22 +265,22 @@ namespace AdSecGH.Parameters {
     }
 
     internal static Tuple<List<Point3d>, List<List<Point3d>>> PointsFromAdSecPermiter(
-      IPerimeterProfile perimeterProfile, Plane globalPlane, Plane local) {
+      IPerimeterProfile perimeterProfile, SectionPlanes planes) {
       if (perimeterProfile == null) {
         return null;
       }
 
       var solid = perimeterProfile.SolidPolygon;
-      var rhinoEdgePoints = PtsFromAdSecPolygon(solid, globalPlane, local);
+      var rhinoEdgePoints = PtsFromAdSecPolygon(solid, planes);
 
       var rhinoVoidPoints
-        = perimeterProfile.VoidPolygons.Select(polygon => PtsFromAdSecPolygon(polygon, globalPlane, local)).ToList();
+        = perimeterProfile.VoidPolygons.Select(polygon => PtsFromAdSecPolygon(polygon, planes)).ToList();
       return new Tuple<List<Point3d>, List<List<Point3d>>>(rhinoEdgePoints, rhinoVoidPoints);
     }
 
-    internal static Tuple<Polyline, List<Polyline>> PolylinesFromAdSecProfile(IProfile profile, Plane profileGlobalPlane, Plane local) {
+    internal static Tuple<Polyline, List<Polyline>> PolylinesFromAdSecProfile(IProfile profile, SectionPlanes planes) {
       var perimeter = profile is IPerimeterProfile perimeterProfile ? perimeterProfile : IPerimeterProfile.Create(profile);
-      var pointsFromAdSecPermiter = PointsFromAdSecPermiter(perimeter, profileGlobalPlane, local);
+      var pointsFromAdSecPermiter = PointsFromAdSecPermiter(perimeter, planes);
 
       var solid = new Polyline(pointsFromAdSecPermiter.Item1);
       var voids = pointsFromAdSecPermiter.Item2.Select(point3ds => new Polyline(point3ds)).ToList();
@@ -307,15 +288,16 @@ namespace AdSecGH.Parameters {
     }
 
 
-    internal static List<Point3d> PtsFromAdSecPolygon(IPolygon polygon, Plane globalPlane, Plane local) {
+    internal static List<Point3d> PtsFromAdSecPolygon(IPolygon polygon, SectionPlanes planes) {
       if (polygon == null) {
         return null;
       }
       var rhinoPoints = new List<Point3d>();
+      var transform = RhinoHelper.GlobalToLocal(planes);
       foreach (var point in polygon.Points) {
         var point3d = new Point3d(0, point.Y.As(DefaultUnits.LengthUnitGeometry),
           point.Z.As(DefaultUnits.LengthUnitGeometry));
-        point3d.GlobalToLocal(local, globalPlane);
+        point3d.Transform(transform);
         rhinoPoints.Add(point3d);
       }
       // add first point to end of list for closed polyline
@@ -325,11 +307,12 @@ namespace AdSecGH.Parameters {
     }
 
     private void UpdatePreview() {
-      if (!PlaneHelper.IsNotParallelToWorldXYZ(LocalPlane)) {
+      var previewPlane = Value.Planes.ResolvePreviewPlane();
+      if (!PlaneHelper.IsNotParallelToWorldXYZ(previewPlane)) {
         return;
       }
 
-      (previewXaxis, previewYaxis, previewZaxis) = AxisHelper.GetLocalAxisLines(Profile, LocalPlane);
+      (previewXaxis, previewYaxis, previewZaxis) = AxisHelper.GetLocalAxisLines(Profile, previewPlane);
     }
   }
 }

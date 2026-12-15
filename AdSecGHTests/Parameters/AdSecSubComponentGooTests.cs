@@ -44,7 +44,7 @@ namespace AdSecGHTests.Parameters {
           DesignCode = new DesignCode() {
             IDesignCode = IS456.Edition_2000,
           },
-          LocalPlane = OasysPlane.PlaneXY,
+          Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY },
         }
       };
       subComponentGoo = new AdSecSubComponentGoo(_subComponent);
@@ -61,7 +61,7 @@ namespace AdSecGHTests.Parameters {
     [Fact]
     public void ShouldProduceAxisWhenPlaneIsNotXYZ() {
       var nonXYZPlane = new OasysPlane() { Origin = OasysPoint.Zero, XAxis = OasysPoint.ZAxis, YAxis = OasysPoint.YAxis };
-      _subComponent.SectionDesign.LocalPlane = nonXYZPlane;
+      _subComponent.SectionDesign.Planes.PreviewPlane = nonXYZPlane;
       var componentGoo = new AdSecSubComponentGoo(_subComponent);
       Assert.True(componentGoo.previewXaxis.IsValid);
     }
@@ -78,7 +78,7 @@ namespace AdSecGHTests.Parameters {
       var newSubComponentGoo = new AdSecSubComponentGoo(new SubComponent() {
         ISubComponent = ISubComponent.Create(GetAdSecSectionGoo().Value.Section, point),
         SectionDesign = new SectionDesign() {
-          LocalPlane = OasysPlane.PlaneXY,
+          Planes = new SectionPlanes { PreviewPlane = OasysPlane.PlaneXY },
           MaterialName = "TEST",
           CodeName = "TEST",
           DesignCode = new DesignCode(),

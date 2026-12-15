@@ -1,5 +1,8 @@
-﻿using System.Drawing;
+﻿using System;
+using System.Drawing;
 using System.Linq;
+
+using AdSecCore.Functions;
 
 using Grasshopper;
 using Grasshopper.Kernel;
@@ -44,23 +47,22 @@ namespace AdSecGH.Helpers {
       return Plane.FitPlaneToPoints(points, out plane) == PlaneFitResult.Success;
     }
 
-    private static Transform GlobalToLocal(Plane localPlane, Plane globalPlane) {
-      var maptToGlobal = Transform.PlaneToPlane(Plane.WorldYZ, globalPlane);
-      if (localPlane.Origin == Point3d.Unset) {
-        return maptToGlobal;
+    internal static Transform GlobalToLocal(SectionPlanes planes) {
+      var global = planes.GeometryPlane.ToGh();
+      if (!global.IsValid) {
+        throw new ArgumentException("Cannot transform section geometry without a valid geometry plane.", nameof(planes));
       }
-      var globalToLocal = Transform.PlaneToPlane(globalPlane, localPlane);
-      return globalToLocal * maptToGlobal;
+      var mapToGlobal = Transform.PlaneToPlane(Plane.WorldYZ, global);
+      var globalToLocal = Transform.PlaneToPlane(global, planes.ResolvePreviewPlane());
+      return globalToLocal * mapToGlobal;
     }
 
-    public static void GlobalToLocal(this ref Point3d point, Plane localPlane, Plane globalPlane) {
-      var transform = GlobalToLocal(localPlane, globalPlane);
-      point.Transform(transform);
+    public static void GlobalToLocal(this ref Point3d point, SectionPlanes planes) {
+      point.Transform(GlobalToLocal(planes));
     }
 
-    public static void GlobalToLocal(this ref Vector3d point, Plane localPlane, Plane globalPlane) {
-      var transform = GlobalToLocal(localPlane, globalPlane);
-      point.Transform(transform);
+    public static void GlobalToLocal(this ref Vector3d point, SectionPlanes planes) {
+      point.Transform(GlobalToLocal(planes));
     }
   }
 }

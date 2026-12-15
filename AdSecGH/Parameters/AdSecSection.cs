@@ -41,8 +41,7 @@ namespace AdSecGH.Parameters {
       DesignCode = sectionDesign.DesignCode.IDesignCode;
       _codeName = sectionDesign.DesignCode.DesignCodeName;
       _materialName = sectionDesign.MaterialName;
-      LocalPlane = sectionDesign.LocalPlane.ToGh();
-      GlobalPlane = sectionDesign.GlobalPlane.ToGh();
+      Planes = sectionDesign.Planes.Duplicate();
       var offset = sectionDesign.SubComponentOffset;
       CreatePreview(offset);
     }
@@ -53,21 +52,24 @@ namespace AdSecGH.Parameters {
          Section = section,
          DesignCode = new DesignCode() { IDesignCode = code, DesignCodeName = codeName },
          MaterialName = materialName,
-         LocalPlane = plane.ToOasys(),
-         GlobalPlane = plane.ToOasys(),
+         Planes = new SectionPlanes { PreviewPlane = plane.ToOasys(), GeometryPlane = plane.ToOasys() },
          SubComponentOffset = subComponentOffset
        }) {
     }
 
     public IDesignCode DesignCode { get; set; }
     public bool IsValid => SolidBrep != null && SolidBrep.IsValid;
-    public Plane LocalPlane { get; set; }
-    public Plane GlobalPlane { get; set; }
+    public SectionPlanes Planes { get; private set; } = new SectionPlanes();
     public ISection Section { get; set; }
     internal Brep SolidBrep => ProfileData?.Profile;
 
     public AdSecSection Duplicate() {
-      return IsValid ? (AdSecSection)MemberwiseClone() : null;
+      if (!IsValid) {
+        return null;
+      }
+      var duplicate = (AdSecSection)MemberwiseClone();
+      duplicate.Planes = Planes.Duplicate();
+      return duplicate;
     }
 
     public override string ToString() {
@@ -75,11 +77,12 @@ namespace AdSecGH.Parameters {
     }
 
     private void GenerateLocalPlanePreviewAxes() {
-      if (!PlaneHelper.IsNotParallelToWorldXYZ(LocalPlane)) {
+      var previewPlane = Planes.ResolvePreviewPlane();
+      if (!PlaneHelper.IsNotParallelToWorldXYZ(previewPlane)) {
         return;
       }
 
-      (previewXaxis, previewYaxis, previewZaxis) = AxisHelper.GetLocalAxisLines(Section.Profile, LocalPlane);
+      (previewXaxis, previewYaxis, previewZaxis) = AxisHelper.GetLocalAxisLines(Section.Profile, previewPlane);
     }
 
     private static Transform GetCombinedTransform(IPoint offset, Vector3d currentOffset) {
@@ -116,9 +119,9 @@ namespace AdSecGH.Parameters {
     private void GenerateProfileGeometryWithOffset(
       out Brep profile, out Polyline profileEdge, out List<Polyline> profileVoidEdges, ISection flat,
       Vector3d currentOffset) {
-      profile = CreateBrepFromProfile(new AdSecProfileGoo(flat.Profile, GlobalPlane, LocalPlane));
+      profile = CreateBrepFromProfile(new AdSecProfileGoo(flat.Profile, Planes));
       profile.Transform(Transform.Translation(currentOffset));
-      var edges = AdSecProfileGoo.PolylinesFromAdSecProfile(flat.Profile, GlobalPlane, LocalPlane);
+      var edges = AdSecProfileGoo.PolylinesFromAdSecProfile(flat.Profile, Planes);
       profileEdge = edges.Item1;
       profileEdge.Transform(Transform.Translation(currentOffset));
       profileVoidEdges = edges.Item2;
@@ -134,7 +137,7 @@ namespace AdSecGH.Parameters {
         currentOffset = new Vector3d(0, offsetPoint.Y.As(DefaultUnits.LengthUnitGeometry),
           offsetPoint.Z.As(DefaultUnits.LengthUnitGeometry));
       }
-      currentOffset.GlobalToLocal(LocalPlane, GlobalPlane);
+      currentOffset.GlobalToLocal(Planes);
       return currentOffset;
     }
 
@@ -176,12 +179,12 @@ namespace AdSecGH.Parameters {
       var point = Section.Profile.ElasticCentroid();
       var point3dOriginalCG = new Point3d(0, point.Y.As(DefaultUnits.LengthUnitGeometry),
           point.Z.As(DefaultUnits.LengthUnitGeometry));
-      point3dOriginalCG.GlobalToLocal(LocalPlane, GlobalPlane);
+      point3dOriginalCG.GlobalToLocal(Planes);
 
       point = flat.Profile.ElasticCentroid();
       var point3dFlattenCG = new Point3d(0, point.Y.As(DefaultUnits.LengthUnitGeometry),
           point.Z.As(DefaultUnits.LengthUnitGeometry));
-      point3dFlattenCG.GlobalToLocal(LocalPlane, GlobalPlane);
+      point3dFlattenCG.GlobalToLocal(Planes);
 
       return new Vector3d(
          point3dOriginalCG.X - point3dFlattenCG.X,
@@ -210,11 +213,11 @@ namespace AdSecGH.Parameters {
         var subProfile = subComponent.Section.Profile;
         var transform = GetCombinedTransform(subComponent.Offset, currentOffset);
 
-        var brepFromProfile = CreateBrepFromProfile(new AdSecProfileGoo(subProfile, GlobalPlane, LocalPlane));
+        var brepFromProfile = CreateBrepFromProfile(new AdSecProfileGoo(subProfile, Planes));
         brepFromProfile.Transform(transform);
         subProfiles.Add(brepFromProfile);
 
-        var edges = AdSecProfileGoo.PolylinesFromAdSecProfile(subProfile, GlobalPlane, LocalPlane);
+        var edges = AdSecProfileGoo.PolylinesFromAdSecProfile(subProfile, Planes);
         var mainEdge = edges.Item1;
         var voidEdges = edges.Item2;
 
@@ -306,7 +309,7 @@ namespace AdSecGH.Parameters {
       foreach (var position in bars.Positions) {
         var center = new Point3d(0, position.Y.As(DefaultUnits.LengthUnitGeometry),
           position.Z.As(DefaultUnits.LengthUnitGeometry));
-        center.GlobalToLocal(LocalPlane, GlobalPlane);
+        center.GlobalToLocal(Planes);
         center.Transform(Transform.Translation(offset));
         var localCenter = CreatePlaneAtPoint(center);
         var edgeCurve = new Circle(localCenter, bars.BarBundle.Diameter.As(DefaultUnits.LengthUnitGeometry) / 2);
@@ -321,10 +324,7 @@ namespace AdSecGH.Parameters {
     }
 
     private Plane CreatePlaneAtPoint(Point3d center) {
-      if (LocalPlane.Origin == Point3d.Unset) {
-        return new Plane(center, new Vector3d(0, 0, 1));
-      }
-      return new Plane(center, LocalPlane.Normal);
+      return new Plane(center, Planes.ResolvePreviewPlane().Normal);
     }
 
 
@@ -333,7 +333,7 @@ namespace AdSecGH.Parameters {
       IPerimeterLinkGroup linkGroup, ref List<Curve> linkEdges, Vector3d offset) {
       var startPoint = new Point3d(0, linkGroup.LinkPath.StartPoint.Y.As(DefaultUnits.LengthUnitGeometry),
         linkGroup.LinkPath.StartPoint.Z.As(DefaultUnits.LengthUnitGeometry));
-      startPoint.GlobalToLocal(LocalPlane, GlobalPlane);
+      startPoint.GlobalToLocal(Planes);
       startPoint.Transform(Transform.Translation(offset));
 
       var centreLine = new PolyCurve();
@@ -342,7 +342,7 @@ namespace AdSecGH.Parameters {
           var line = (ILineSegment<IPoint>)path;
           var nextPoint = new Point3d(0, line.NextPoint.Y.As(DefaultUnits.LengthUnitGeometry),
             line.NextPoint.Z.As(DefaultUnits.LengthUnitGeometry));
-          nextPoint.GlobalToLocal(LocalPlane, GlobalPlane);
+          nextPoint.GlobalToLocal(Planes);
           nextPoint.Transform(Transform.Translation(offset));
 
           var rhinoLine = new Line(startPoint, nextPoint);
@@ -352,12 +352,12 @@ namespace AdSecGH.Parameters {
           var arc = (IArcSegment<IPoint>)path;
           var centrePoint = new Point3d(0, arc.Centre.Y.As(DefaultUnits.LengthUnitGeometry),
             arc.Centre.Z.As(DefaultUnits.LengthUnitGeometry));
-          centrePoint.GlobalToLocal(LocalPlane, GlobalPlane);
+          centrePoint.GlobalToLocal(Planes);
           centrePoint.Transform(Transform.Translation(offset));
 
           double radius = startPoint.DistanceTo(centrePoint);
           var xAxis = new Vector3d(startPoint - centrePoint);
-          var yAxis = Vector3d.CrossProduct(LocalPlane.ZAxis, xAxis);
+          var yAxis = Vector3d.CrossProduct(Planes.ResolvePreviewPlane().ZAxis, xAxis);
           var arcPlane = new Plane(centrePoint, xAxis, yAxis);
           double sweepAngle = arc.SweepAngle.As(AngleUnit.Radian);
           var rhinoArc = new Arc(arcPlane, radius, sweepAngle);
@@ -367,8 +367,8 @@ namespace AdSecGH.Parameters {
       }
 
       double barDiameter = linkGroup.BarBundle.Diameter.As(DefaultUnits.LengthUnitGeometry);
-      var offset1 = centreLine.Offset(LocalPlane, barDiameter / 2, tolerance, CurveOffsetCornerStyle.Sharp);
-      var offset2 = centreLine.Offset(LocalPlane, barDiameter / 2 * -1, tolerance, CurveOffsetCornerStyle.Sharp);
+      var offset1 = centreLine.Offset(Planes.ResolvePreviewPlane(), barDiameter / 2, tolerance, CurveOffsetCornerStyle.Sharp);
+      var offset2 = centreLine.Offset(Planes.ResolvePreviewPlane(), barDiameter / 2 * -1, tolerance, CurveOffsetCornerStyle.Sharp);
 
       if (linkEdges == null) {
         linkEdges = new List<Curve>();

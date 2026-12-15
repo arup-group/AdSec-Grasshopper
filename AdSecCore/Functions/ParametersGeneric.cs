@@ -21,9 +21,29 @@ namespace AdSecCore.Functions {
     public DesignCode DesignCode { get; set; }
     public string CodeName { get; set; } = string.Empty;
     public string MaterialName { get; set; } = string.Empty;
-    public OasysPlane LocalPlane { get; set; } = OasysPlane.PlaneYZ;
-    public OasysPlane GlobalPlane { get; set; } = OasysPlane.PlaneYZ;
+    public SectionPlanes Planes { get; set; } = new SectionPlanes();
     public IPoint SubComponentOffset { get; set; }
+  }
+
+  public class SectionPlanes {
+    public OasysPlane PreviewPlane { get; set; } = OasysPlane.PlaneYZ;
+    public OasysPlane GeometryPlane { get; set; } = OasysPlane.PlaneYZ;
+
+    public SectionPlanes Duplicate() {
+      return new SectionPlanes { PreviewPlane = DuplicatePlane(PreviewPlane), GeometryPlane = DuplicatePlane(GeometryPlane) };
+    }
+
+    private static OasysPlane DuplicatePlane(OasysPlane plane) {
+      return plane == null ? null : new OasysPlane {
+        Origin = DuplicatePoint(plane.Origin),
+        XAxis = DuplicatePoint(plane.XAxis),
+        YAxis = DuplicatePoint(plane.YAxis),
+      };
+    }
+
+    private static OasysPoint DuplicatePoint(OasysPoint point) {
+      return point == null ? null : new OasysPoint(point.X, point.Y, point.Z);
+    }
   }
 
   public class OasysPlane {
@@ -96,7 +116,7 @@ namespace AdSecCore.Functions {
 
   public class CrackLoad {
     public ICrack Load { get; set; }
-    public OasysPlane Plane { get; set; } = OasysPlane.PlaneYZ;
+    public SectionPlanes Planes { get; set; } = new SectionPlanes();
   }
 
   public class DoubleParameter : ParameterAttribute<double> { }
@@ -111,16 +131,14 @@ namespace AdSecCore.Functions {
 
   public class ProfileDesign {
     public IProfile Profile { get; set; }
-    public OasysPlane LocalPlane { get; set; } = OasysPlane.PlaneYZ;
-    public OasysPlane GlobalPlane { get; set; } = OasysPlane.PlaneYZ;
+    public SectionPlanes Planes { get; set; } = new SectionPlanes();
     public Length OffsetY { get; set; } = new Length(0.0, LengthUnit.Meter);
     public Length OffsetZ { get; set; } = new Length(0.0, LengthUnit.Meter);
 
     public static ProfileDesign From(SectionDesign sectionDesign) {
       return new ProfileDesign {
         Profile = sectionDesign.Section.Profile,
-        GlobalPlane = sectionDesign.GlobalPlane,
-        LocalPlane = sectionDesign.LocalPlane,
+        Planes = sectionDesign.Planes.Duplicate(),
       };
     }
   }
@@ -139,7 +157,7 @@ namespace AdSecCore.Functions {
 
   public class LoadSurfaceDesign {
     public ILoadSurface LoadSurface { get; set; }
-    public OasysPlane LocalPlane { get; set; } = OasysPlane.PlaneYZ;
+    public SectionPlanes Planes { get; set; } = new SectionPlanes();
   }
 
   public class PointArrayParameter : BaseArrayParameter<IPoint> { }

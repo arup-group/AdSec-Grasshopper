@@ -34,7 +34,7 @@ namespace AdSecGH.Components {
               IDesignCode = goo.Value.DesignCode,
               DesignCodeName = goo.Value._codeName,
             },
-            LocalPlane = goo.Value.LocalPlane.ToOasys()
+            Planes = goo.Value.Planes.Duplicate()
           };
         }
       };
@@ -42,7 +42,7 @@ namespace AdSecGH.Components {
       var adSecPoint = AdSecPoint as Attribute;
       Position.Update(ref adSecPoint);
       Position.OnValueChanged += goo => {
-        AdSecPoint.Value = goo.Select(x => new AdSecPointGoo(x, Section.Value.LocalPlane)).ToArray();
+        AdSecPoint.Value = goo.Select(x => new AdSecPointGoo(x, Section.Value.Planes.ResolvePreviewPlane().ToOasys())).ToArray();
       };
 
       AdSecPoint.Name = Position.NameWithUnits(DefaultUnits.LengthUnitGeometry);

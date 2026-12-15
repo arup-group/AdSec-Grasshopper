@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 
 using AdSecGH;
@@ -171,6 +172,26 @@ namespace AdSecGHTests.Components.AdSec {
         Assert.Contains("AdSec", process.ProcessName);
       } finally {
         process.Kill();
+      }
+    }
+
+    [Theory]
+    [InlineData("model.ads")]
+    [InlineData("model with spaces.ads")]
+    public void LaunchPassesFilePathAsOneArgument(string fileName) {
+      string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}_{fileName}");
+      string executable = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "find.exe");
+      var startInfo = SaveModel.CreateAdSecStartInfo(executable, path);
+      startInfo.UseShellExecute = false;
+      startInfo.RedirectStandardInput = true;
+      startInfo.RedirectStandardOutput = true;
+      using (var process = Process.Start(startInfo)) {
+        process.StandardInput.WriteLine(path);
+        process.StandardInput.Close();
+        string output = process.StandardOutput.ReadToEnd().Trim();
+        process.WaitForExit();
+        Assert.Equal(0, process.ExitCode);
+        Assert.Equal(path, output);
       }
     }
 

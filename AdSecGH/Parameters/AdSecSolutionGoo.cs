@@ -11,15 +11,12 @@ namespace AdSecGH.Parameters {
     public override bool IsValid => true;
     public override string TypeDescription => $"AdSec {TypeName} Parameter";
     public override string TypeName => "Results";
-    internal Plane LocalPlane => plane;
     internal Polyline ProfileEdge { get; }
     internal AdSecSection section;
-    private readonly Plane plane;
 
     public AdSecSolutionGoo(SectionSolution sectionSolutionParameter) {
       Value = sectionSolutionParameter;
       section = new AdSecSection(sectionSolutionParameter.SectionDesign);
-      plane = section.LocalPlane;
       ProfileEdge = section.ProfileData.ProfileEdge;
     }
 
@@ -31,10 +28,10 @@ namespace AdSecGH.Parameters {
             IDesignCode = section.DesignCode,
             DesignCodeName = section._codeName,
           },
+          Planes = section.Planes.Duplicate(),
         },
       };
       this.section = section;
-      plane = this.section.LocalPlane;
       ProfileEdge = this.section.ProfileData.ProfileEdge;
     }
 
