@@ -65,19 +65,25 @@ namespace AdSecCore.Functions {
 
       // crack load
       var cracks = new List<CrackLoad>();
-      foreach (var crack in Sls.Cracks) {
-        cracks.Add(new CrackLoad {
-          Load = crack,
-          Planes = planes.Duplicate()
-        });
+      if (Sls.Cracks != null) {
+        foreach (var crack in Sls.Cracks) {
+          cracks.Add(new CrackLoad {
+            Load = crack,
+            Planes = planes.Duplicate()
+          });
+        }
       }
       CrackOutput.Value = cracks.ToArray();
 
       //maximum crck width
-      MaximumCrackOutput.Value = new CrackLoad {
-        Load = Sls.MaximumWidthCrack,
-        Planes = planes.Duplicate()
-      };
+      if (Sls.MaximumWidthCrack == null) {
+        MaximumCrackOutput.Value = null;
+      } else {
+        MaximumCrackOutput.Value = new CrackLoad {
+          Load = Sls.MaximumWidthCrack,
+          Planes = planes.Duplicate()
+        };
+      }
 
       //crack utilisation
       var utilisation = Sls.CrackingUtilisation.As(RatioUnit.DecimalFraction);

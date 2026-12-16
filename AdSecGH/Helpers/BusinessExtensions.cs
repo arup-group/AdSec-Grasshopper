@@ -272,7 +272,7 @@ namespace Oasys.GH.Helpers {
         { typeof(StringArrayParam), a => (a as StringArrayParam).Value }, {
           typeof(CrackParameter), a => {
             var crack = (a as CrackParameter).Value;
-            return new AdSecCrackGoo(crack);
+            return crack == null ? null : new AdSecCrackGoo(crack);
           }
         }, {
           typeof(LoadParameter), a => {
@@ -297,11 +297,19 @@ namespace Oasys.GH.Helpers {
           }
         }, {
           typeof(CrackArrayParameter), a => {
-            var cracks = (a as CrackArrayParameter).Value;
-            var cracksGoo = new List<AdSecCrackGoo>();
-            foreach (var crack in cracks) {
-              cracksGoo.Add(new AdSecCrackGoo(crack));
-            }
+            // Get the typed array of crack results from the attribute.
+            // `as` returns null if `a` is not a `CrackArrayParameter`.
+            var cracks = (a as CrackArrayParameter)?.Value;
+
+            // Build the Grasshopper goo list:
+            // - if `cracks` is null, use an empty sequence (avoids null checks/loops)
+            // - keep only non-null crack items
+            // - convert each crack item into `AdSecCrackGoo`
+            // - materialize to `List<AdSecCrackGoo>`
+            var cracksGoo = (cracks ?? Enumerable.Empty<CrackLoad>())
+              .Where(crack => crack != null)
+              .Select(crack => new AdSecCrackGoo(crack))
+              .ToList();
 
             return cracksGoo;
           }

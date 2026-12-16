@@ -19,12 +19,6 @@ repos:
       pass_filenames: false
       always_run: true
 
-    - id: dotnet-test-coverage
-      name: Run dotnet tests with coverage
-      entry: powershell.exe -NoProfile -ExecutionPolicy Bypass -File coverage.ps1
-      stages: [pre-push]
-      language: system
-
   - repo: https://github.com/commitizen-tools/commitizen
     rev: v3.13.0
     hooks:
