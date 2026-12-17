@@ -7,6 +7,8 @@ using AdSecGH.Properties;
 
 using AdSecGHTests.Helpers;
 
+using Grasshopper.Kernel;
+
 using Oasys.AdSec.DesignCode;
 using Oasys.AdSec.StandardMaterials;
 using Oasys.GH.Helpers;
@@ -62,6 +64,25 @@ namespace AdSecGHTests.Components._3_Rebar {
       var output = component.GetOutputParamAt(0);
       Assert.NotNull(output);
       Assert.Equal("Diameter [mm]", component.Params.Input[1].Name);
+    }
+
+    [Fact]
+    public void ShouldPersistBundleModeAfterSaveAndLoad() {
+      component.SetSelected(0, 1);
+
+      var doc = new GH_DocumentIO();
+      doc.Document = new GH_Document();
+      doc.Document.AddObject(component, false);
+
+      var randomPath = CreateRebarGroupSaveLoadTests.GetRandomName();
+      doc.SaveQuiet(randomPath);
+      doc.Open(randomPath);
+      doc.Document.NewSolution(true);
+
+      var loaded = (CreateRebar)doc.Document.FindComponent(component.InstanceGuid);
+      Assert.Equal(RebarMode.Bundle, loaded.BusinessComponent.Mode);
+      Assert.Equal(3, loaded.Params.Input.Count);
+      Assert.Equal("Count", loaded.Params.Input[2].Name);
     }
 
     [Fact]
